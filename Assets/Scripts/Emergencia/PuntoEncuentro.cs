@@ -1,0 +1,5 @@
+using UnityEngine;
+public class PuntoEncuentro : MonoBehaviour,IInteractuable {
+ void Update(){ if(UnityEngine.InputSystem.Keyboard.current == null || !UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame) return; var j=FindObjectOfType<InteraccionJugador>(); if(j && Vector3.Distance(j.transform.position,transform.position)<3f && GestorEmergencia.Instancia && GestorEmergencia.Instancia.Activa && ResultadosSimulacro.Instancia) ResultadosSimulacro.Instancia.Finalizar(true); }
+ public void Interactuar(InteraccionJugador jugador){if(GestorEmergencia.Instancia && GestorEmergencia.Instancia.Activa && ResultadosSimulacro.Instancia){ if(ResultadosSimulacro.Instancia.RescatesCompletos) ResultadosSimulacro.Instancia.Finalizar(true); else Debug.Log("Espera a los heridos o vuelve a buscarlos. Puedes finalizar sin ellos con F."); }}
+}
