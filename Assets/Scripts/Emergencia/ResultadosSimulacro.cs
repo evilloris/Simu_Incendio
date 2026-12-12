@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using TMPro;
 using UnityEngine.SceneManagement;
@@ -19,6 +20,11 @@ public class ResultadosSimulacro : MonoBehaviour
     [Header("Configuracion")]
     [SerializeField] int objetivo = 3;
     [SerializeField] float tiempoMaximo = 240f;
+
+    [Header("Puntuacion")]
+    int puntuacionTotal;
+
+    public int PuntuacionTotal => puntuacionTotal;
 
     int salvados;
     int total;
@@ -44,10 +50,13 @@ public class ResultadosSimulacro : MonoBehaviour
             hud.gameObject.SetActive(false);
     }
 
-    public void Rescate()
+    public void Rescate(PersonaEvacuando persona)
     {
-        if (!Terminado)
-            salvados++;
+        if (Terminado || persona == null)
+            return;
+
+        salvados++;
+        puntuacionTotal += persona.Puntuacion;
     }
 
     public void Alarma()
@@ -168,7 +177,8 @@ public class ResultadosSimulacro : MonoBehaviour
 
             $"<color=#65E69A>Salvados: {salvados}/{total}</color>\n" +
             $"Pendientes: {pendientes}\n" +
-            $"Objetivo minimo: {objetivo}";
+            $"Objetivo minimo: {objetivo}\n" +
+            $"Puntuacion: {puntuacionTotal} puntos";
 
         if (RescatesCompletos)
         {
@@ -242,6 +252,8 @@ public class ResultadosSimulacro : MonoBehaviour
 
                 $"Personas no rescatadas: " +
                 $"{Mathf.Max(0, total - salvados)}\n\n" +
+
+                $"PUNTUACION TOTAL: {puntuacionTotal} puntos\n\n" +
 
                 $"Misiones cumplidas: {misiones}/2\n\n" +
 

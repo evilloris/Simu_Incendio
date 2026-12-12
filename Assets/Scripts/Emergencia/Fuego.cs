@@ -1,6 +1,6 @@
-
 using UnityEngine;
 
+[RequireComponent(typeof(BoxCollider))]
 public class Fuego : MonoBehaviour
 {
     [Header("Partes del fuego")]
@@ -21,11 +21,14 @@ public class Fuego : MonoBehaviour
 
     bool encendido;
     bool grandeInicial;
+
     float edad;
     float carga;
-    Vector3 escala;
 
-    SaludJugador jugadorDentro;
+    Vector3 escala;
+    Vector3 escalaLlamas;
+
+    BoxCollider zona;
 
     public bool Encendido => encendido;
     public bool EsGrande => fuegoGrande;
@@ -35,69 +38,109 @@ public class Fuego : MonoBehaviour
         escala = transform.localScale;
         grandeInicial = fuegoGrande;
 
-        if (luz) luz.enabled = false;
+        zona = GetComponent<BoxCollider>();
+        zona.isTrigger = true;
 
         if (llamas)
+        {
+            escalaLlamas = llamas.transform.localScale;
+
+            var main = llamas.main;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+
             llamas.Stop(true,
                 ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
 
         if (humo)
             humo.Stop(true,
                 ParticleSystemStopBehavior.StopEmittingAndClear);
 
-        if (sonido) sonido.Stop();
+        if (luz)
+            luz.enabled = false;
+
+        if (sonido)
+            sonido.Stop();
     }
 
     public void Encender()
     {
-        if (encendido) return;
+        if (encendido)
+            return;
 
         encendido = true;
         fuegoGrande = grandeInicial;
 
-        edad = 0;
-        carga = 0;
+        edad = 0f;
+        carga = 0f;
 
         transform.localScale = fuegoGrande
             ? escala * escalaMaxima
             : escala;
 
-        if (llamas) llamas.Play();
-        if (humo) humo.Play();
-        if (luz) luz.enabled = true;
-        if (sonido) sonido.Play();
+        if (llamas)
+        {
+            llamas.transform.localScale = escalaLlamas;
+            llamas.Play();
+        }
+
+        if (humo)
+            humo.Play();
+
+        if (luz)
+            luz.enabled = true;
+
+        if (sonido)
+            sonido.Play();
     }
 
     public void Rociar(float cantidad)
     {
         if (!encendido)
-        {
-            Debug.Log("[FUEGO] Ya esta apagado: " + gameObject.name);
             return;
-        }
 
         if (fuegoGrande)
         {
-            Debug.LogWarning("[FUEGO] Es demasiado grande: "
-                + gameObject.name);
+            Debug.Log("[EXTINTOR] Fuego demasiado grande. No se puede apagar.");
             return;
         }
 
+        if (cantidad <= 0f)
+            return;
+
         carga += cantidad;
 
-        Debug.Log("[FUEGO] " + gameObject.name
-            + " | Progreso: "
-            + carga.ToString("F2") + " / " + resistencia
-            + " | Tiempo encendido: "
-            + edad.ToString("F2") + " segundos");
+        Debug.Log("[EXTINTOR] Apagando fuego pequeno.");
+
+        ActualizarTamanoLlamas();
 
         if (carga >= resistencia)
         {
             Apagar();
 
-            Debug.Log("[FUEGO] APAGADO EXITOSAMENTE: "
-                + gameObject.name);
+            Debug.Log("[EXTINTOR] FUEGO APAGADO EXITOSAMENTE.");
         }
+    }
+
+    void ActualizarTamanoLlamas()
+    {
+        if (!llamas)
+            return;
+
+        float progresoExtincion = Mathf.Clamp01(
+            carga / Mathf.Max(0.01f, resistencia)
+        );
+
+        float reduccion = Mathf.Lerp(
+            1f,
+            0.05f,
+            progresoExtincion
+        );
+
+        // Reducir solamente las llamas.
+        // No reducir el collider ni el humo.
+        llamas.transform.localScale =
+            escalaLlamas * reduccion;
     }
 
     void Apagar()
@@ -112,66 +155,101 @@ public class Fuego : MonoBehaviour
             humo.Stop(true,
                 ParticleSystemStopBehavior.StopEmittingAndClear);
 
-        if (luz) luz.enabled = false;
-        if (sonido) sonido.Stop();
+        if (luz)
+            luz.enabled = false;
+
+        if (sonido)
+            sonido.Stop();
     }
 
     void Update()
     {
-        if (!encendido) return;
+        if (!encendido)
+            return;
 
-        // Solo crecen los fuegos pequeños.
+        // Crecimiento del fuego.
         if (!fuegoGrande)
         {
             edad += Time.deltaTime;
 
             float progreso = Mathf.Clamp01(
-                edad / Mathf.Max(0.01f, segundosParaCrecer));
+                edad / Mathf.Max(0.01f, segundosParaCrecer)
+            );
 
             transform.localScale = escala *
                 Mathf.Lerp(1f, escalaMaxima, progreso);
 
-            // Después de 20 segundos se vuelve
-            // un fuego grande e imposible de apagar.
             if (edad >= segundosParaCrecer)
             {
                 fuegoGrande = true;
-                transform.localScale = escala * escalaMaxima;
 
-                Debug.Log(gameObject.name +
-                    " se ha convertido en un fuego grande.");
+                transform.localScale =
+                    escala * escalaMaxima;
+
+                if (llamas)
+                    llamas.transform.localScale = escalaLlamas;
             }
         }
 
+        // Parpadeo de la luz.
         float ruido = Mathf.PerlinNoise(
-            Time.time * velocidadParpadeo, 0f);
+            Time.time * velocidadParpadeo, 0f
+        );
 
         if (luz)
+        {
             luz.intensity = intensidadLuz *
                 (0.6f + 0.4f * ruido);
-
-        if (jugadorDentro != null)
-        {
-            jugadorDentro.Prender();
         }
     }
 
-    void OnTriggerEnter(Collider otro)
+    void FixedUpdate()
     {
-        SaludJugador salud =
-            otro.GetComponentInParent<SaludJugador>();
+        if (!encendido)
+            return;
 
-        if (salud != null)
-        {
-            jugadorDentro = salud;
-        }
+        DetectarJugador();
     }
 
-    void OnTriggerExit(Collider otro)
+    void DetectarJugador()
     {
-        if (otro.GetComponentInParent<SaludJugador>() != null)
+        Vector3 centro =
+            zona.transform.TransformPoint(zona.center);
+
+        Vector3 escalaReal = zona.transform.lossyScale;
+
+        escalaReal = new Vector3(
+            Mathf.Abs(escalaReal.x),
+            Mathf.Abs(escalaReal.y),
+            Mathf.Abs(escalaReal.z)
+        );
+
+        Vector3 mitad = Vector3.Scale(
+            zona.size * 0.5f,
+            escalaReal
+        );
+
+        Collider[] impactos = Physics.OverlapBox(
+            centro,
+            mitad,
+            zona.transform.rotation,
+            ~0,
+            QueryTriggerInteraction.Collide
+        );
+
+        foreach (Collider impacto in impactos)
         {
-            jugadorDentro = null;
+            SaludJugador jugador =
+                impacto.GetComponentInParent<SaludJugador>();
+
+            if (!jugador)
+                continue;
+
+            jugador.Prender();
+
+            Debug.Log("[FUEGO] Jugador detectado.");
+
+            break;
         }
     }
 }
