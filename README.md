@@ -1,64 +1,81 @@
-# Simulacro de incendio FICCT
+# Simulacro de incendio en la FICCT
 
-Proyecto académico de simulación de evacuación ante incendios en primera persona, desarrollado en Unity para el segundo parcial. El jugador debe activar la alarma, auxiliar a las personas que necesitan ayuda y completar el rescate antes de que termine el tiempo.
+Proyecto académico del segundo parcial. Simulador en primera persona ambientado en la Facultad de Ingeniería en Ciencias de la Computación y Telecomunicaciones (FICCT). El jugador debe activar la alarma, ayudar a las personas que necesitan asistencia y evacuar antes de que el incendio, el humo o el tiempo disponible impidan completar la misión.
 
 ## Requisitos y ejecución
 
-- Unity 2022.3.48f1 (versión registrada en el proyecto).
-- Unity Hub y los paquetes definidos en `Packages/manifest.json`.
-- Clonar o descargar el repositorio y abrir su carpeta raíz desde Unity Hub.
-- Esperar la importación y abrir `Assets/Scenes/SampleScene.unity`.
-- Presionar Play. Para generar un ejecutable, incluir la escena en Build Settings y seleccionar Windows.
+- Unity **2022.3.48f1**.
+- Universal Render Pipeline (URP), Input System, AI Navigation y TextMesh Pro. Las dependencias están declaradas en `Packages/manifest.json`.
+- Clonar o descargar el repositorio, abrir su carpeta raíz desde Unity Hub y esperar la importación de los recursos.
+- Abrir `Assets/Scenes/SampleScene.unity` y pulsar Play.
+- Para generar el ejecutable: File > Build Settings, seleccionar Windows, agregar la escena si no está incluida y pulsar Build. Conservar todos los archivos generados junto al ejecutable.
 
 ## Controles
 
 | Control | Acción |
-| --- | --- |
-| W, A, S, D | Movimiento |
+|---|---|
+| W, A, S, D | Desplazarse |
 | Ratón | Mirar alrededor |
 | Shift izquierdo | Correr |
 | Ctrl izquierdo | Agacharse |
-| E | Interactuar con alarma, personas, puertas y extintor |
-| Clic izquierdo mantenido | Utilizar el extintor equipado |
-| Enter | Finalizar exitosamente tras rescatar al menos tres personas |
-| R | Reiniciar |
+| E | Interactuar con alarma, puertas, extintor y personas |
+| Clic izquierdo (mantener) | Utilizar el extintor equipado |
+| Enter | Finalizar cuando se cumpla el objetivo de rescate |
+| R | Reiniciar la partida |
 
-El código también permite finalizar con E o F en el punto de encuentro si se cumple el objetivo de rescate.
+El script del punto de encuentro también contempla interacción con E y F cerca del punto, sujeta a las condiciones de finalización y a que el componente esté configurado en la escena.
 
-## Misiones
+## Misiones y mecánicas
 
-1. Activar la alarma de emergencia.
-2. Guiar al menos a tres personas heridas o desorientadas hasta el punto de encuentro. El rescate se registra al llegar el NPC a dicho punto.
-3. Confirmar la finalización con Enter. El límite configurado es de cuatro minutos; agotar el tiempo o perder la salud produce una derrota.
+1. Activar el pulsador de alarma para iniciar la emergencia.
+2. Encontrar a las personas heridas o desorientadas, interactuar con E y guiarlas hasta el punto de encuentro. El objetivo mínimo predeterminado es de tres rescates.
+3. Evitar el fuego y el humo, utilizar rutas alternativas cuando haya bloqueos y dirigirse al patio de encuentro.
+4. Finalizar con Enter una vez completado el objetivo. La pantalla de resultados muestra el tiempo, los rescates, la puntuación, las misiones cumplidas y el éxito o fracaso.
 
-## Implementación y ubicación
+El límite de tiempo predeterminado es de cuatro minutos. Los fuegos pequeños pueden apagarse con el extintor; los grandes no. Las llamas se reducen progresivamente al recibir la descarga. El extintor dispone de indicador de carga y recarga automática de cinco segundos al agotarse. El humo causa más daño de pie que agachado.
+
+### Puntuación de rescates
+
+| Persona | Puntos |
+|---|---:|
+| Verde | 30 |
+| Amarilla | 50 |
+| Ingeniero especial (morado) | 100 |
+
+Los valores de tiempo, daño, alcance y otros parámetros serializados pueden modificarse desde el Inspector de Unity.
+
+## Ubicación de los requerimientos
 
 Los scripts de emergencia se encuentran en `Assets/Scripts/Emergencia/`.
 
-| Sistema | Archivo o recurso |
-| --- | --- |
-| Modelo de la facultad y escena | `Assets/Prefabs/FACULTAD.fbx`, `Assets/Scenes/SampleScene.unity` |
-| Movimiento y límites | `Assets/Scripts/ControladorPrimeraPersona.cs`, `LimiteEscenario.cs` |
-| NPC, recorridos y rescate | `PersonaEvacuando.cs`, prefabs `Persona` y `Personas` |
-| Navegación | `Assets/Scenes/SampleScene/NavMesh-Puntos.asset` |
-| Alarma | `GestorEmergencia.cs`, `PulsadorAlarma.cs` |
-| Fuego y propagación | `Fuego.cs`, `PropagacionIncendio.cs` |
-| Extintor, partículas y recarga | `Extintor.cs` |
-| Humo y salud | `HumoAmbiente.cs`, `ZonaHumo.cs`, `SaludJugador.cs` |
-| Bloqueo de rutas | `BloqueoRuta.cs` |
-| Señalización y luces | `SenalSalida.cs`, `LucesAlarma.cs` |
+| Requerimiento | Archivos o recursos |
+|---|---|
+| Escenario FICCT, aulas, pisos, escaleras y salidas | `Assets/Prefabs/FACULTAD.fbx`, `Assets/Scenes/SampleScene.unity` |
+| Colisiones y límites del escenario | `Assets/Scripts/ControladorPrimeraPersona.cs`, `Assets/Scripts/LimiteEscenario.cs`, configuración de la escena |
+| Personas con NavMesh, patrullaje, evacuación y rescate | `PersonaEvacuando.cs`, `Assets/Scenes/SampleScene/NavMesh-Puntos.asset`, prefabs de personas |
+| Activación de alarma | `GestorEmergencia.cs`, `PulsadorAlarma.cs`, `Assets/Audio/Alarma.wav` |
 | Interacción y puertas | `InteraccionJugador.cs`, `Assets/Scripts/Puerta.cs` |
-| Punto de encuentro | `PuntoEncuentro.cs` |
-| HUD TextMeshPro, temporizador y resultados | `ResultadosSimulacro.cs` |
-
-El extintor utiliza detección mediante rayos y barrido esférico, muestra su carga y se recarga automáticamente al agotarse. El HUD cuenta las personas que necesitan ayuda y los rescates registrados.
+| Extintor, raycast y partículas | `Extintor.cs`, `Fuego.cs`, `Assets/Prefabs/FireExt.fbx` |
+| Crecimiento y propagación del incendio | `Fuego.cs`, `PropagacionIncendio.cs`, `Assets/Prefabs/Fuego.prefab` |
+| Humo, daño y agacharse | `ZonaHumo.cs`, `HumoAmbiente.cs`, `SaludJugador.cs`, `Assets/Scripts/ControladorPrimeraPersona.cs` |
+| Bloqueo de rutas y recálculo de navegación | `BloqueoRuta.cs`, `PersonaEvacuando.cs`, configuración NavMesh de la escena |
+| Señalización con Shader Graph | `SenalSalida.cs`, archivo `.shadergraph` en `Assets/`, `Assets/Materiales/Mat_Salida.mat` |
+| Iluminación de emergencia | `LucesAlarma.cs` |
+| Punto de encuentro, HUD, puntuación, resultados y reinicio | `PuntoEncuentro.cs`, `ResultadosSimulacro.cs`, `SaludJugador.cs` |
 
 ## Estructura del repositorio
 
-- `Assets/`: escenas, scripts, modelos, materiales, prefabs y metadatos.
-- `Packages/`: dependencias del proyecto.
-- `ProjectSettings/`: configuración de Unity.
+```text
+Assets/          Recursos, escenas, scripts y archivos .meta
+Packages/        Dependencias de Unity
+ProjectSettings/ Configuración del proyecto
+.gitignore       Exclusiones de archivos generados
+README.md        Documentación
+```
 
-## Entrega y comprobación
+## Ejecutable y video de demostración
 
-El ejecutable y el video demostrativo de 2 a 3 minutos deben adjuntarse o enlazarse cuando estén disponibles. Antes de entregar, comprobar en Unity la cantidad de NPC, los estados de las personas que necesitan ayuda, las rutas de evacuación, la alarma, el fuego, el HUD y la finalización. La documentación describe el código y los recursos del proyecto; no sustituye una prueba de ejecución.
+- Ejecutable Windows: pendiente de agregar el enlace de descarga de la build completa.
+- Video de partida completa (2 a 3 minutos): pendiente de agregar el enlace.
+
+La configuración de la escena y el funcionamiento de las mecánicas deben comprobarse ejecutando el proyecto en Unity antes de la entrega.

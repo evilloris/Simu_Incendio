@@ -1,0 +1,33 @@
+# Unity: carpetas generadas (no borrar Assets ni archivos .meta)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/[Bb]uild/
+/[Bb]uilds/
+
+# IDE y archivos de proyecto generados
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.userprefs
+*.suo
+*.pidb
+*.booproj
+*.svd
+*.opendb
+*.VC.db
+*.tmp
+
+# Sistema operativo y errores
+.DS_Store
+Thumbs.db
+sysinfo.txt
+/[Cc]rashReports/
